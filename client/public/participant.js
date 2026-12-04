@@ -16,6 +16,10 @@ const ui = {
   leave: $("leave"),
   members: $("members"),
   memberCount: $("member-count"),
+  pollPanel: $("poll-panel"),
+  pollQuestion: $("poll-question"),
+  pollBadge: $("poll-badge"),
+  pollResults: $("poll-results"),
 };
 
 const state = { socket: null, pseudo: null, rooms: [], room: null };
@@ -56,7 +60,17 @@ function renderPresence(presence) {
   );
 }
 
+function renderPoll(pollState) {
+  ui.pollPanel.hidden = pollState === null;
+  if (pollState === null) return;
+  ui.pollQuestion.textContent = pollState.poll.question;
+  ui.pollBadge.textContent = pollState.poll.open ? "Ouvert" : "Clos · résultats finaux";
+  ui.pollBadge.dataset.open = String(pollState.poll.open);
+  window.renderPollResults(ui.pollResults, pollState);
+}
+
 function setRoom(room) {
+  if (room !== state.room) renderPoll(null);
   state.room = room;
   ui.roomPanel.hidden = room === null;
   renderRooms();
@@ -117,6 +131,11 @@ function connect(pseudo) {
 
   socket.on("room:presence", (presence) => {
     if (presence.room === state.room) renderPresence(presence);
+  });
+
+  // F6 : le sondage de la salle est clos → résultats finaux.
+  socket.on("poll:closed", (pollState) => {
+    if (pollState.poll.room === state.room) renderPoll(pollState);
   });
 }
 

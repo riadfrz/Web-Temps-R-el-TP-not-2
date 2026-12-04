@@ -1,8 +1,14 @@
 import { ROOMS } from "./config";
-import type { Participant } from "./types";
+import type { PollState } from "./events";
+import type { Participant, Poll, Vote } from "./types";
 
-// Données en mémoire : participants connectés, indexés par pseudo.
-const participants = new Map<string, Participant>();
+// Données en mémoire.
+const participants = new Map<string, Participant>(); // participants connectés, par pseudo
+const polls: Poll[] = [];
+const votes: Vote[] = [];
+let nextPollId = 1;
+
+// --- Participants ---
 
 export function isPseudoTaken(pseudo: string): boolean {
   return participants.has(pseudo);
@@ -31,4 +37,29 @@ export function membersOf(room: string): string[] {
     .filter((p) => p.room === room)
     .map((p) => p.pseudo)
     .sort((a, b) => a.localeCompare(b));
+}
+
+// --- Sondages ---
+
+export function openPollIn(room: string): Poll | undefined {
+  return polls.find((p) => p.room === room && p.open);
+}
+
+// Dernier sondage de la salle (ouvert, ou clos dont les résultats restent affichés).
+export function latestPollIn(room: string): Poll | undefined {
+  return [...polls].reverse().find((p) => p.room === room);
+}
+
+export function createPoll(room: string, question: string, choices: string[]): Poll {
+  const poll: Poll = { id: nextPollId++, room, question, choices, open: true };
+  polls.push(poll);
+  return poll;
+}
+
+export function stateOf(poll: Poll): PollState {
+  const results: Record<string, number> = {};
+  for (const choice of poll.choices) results[choice] = 0;
+  const pollVotes = votes.filter((v) => v.pollId === poll.id);
+  for (const vote of pollVotes) results[vote.choice] += 1;
+  return { poll: { ...poll, choices: [...poll.choices] }, results, totalVotes: pollVotes.length };
 }

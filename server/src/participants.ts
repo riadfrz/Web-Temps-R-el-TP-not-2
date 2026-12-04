@@ -1,12 +1,5 @@
-import type { Server, Socket } from "socket.io";
 import { PSEUDO_MAX_LENGTH, ROOMS } from "./config";
-import type {
-  Ack,
-  ClientToServerEvents,
-  InterServerEvents,
-  ServerToClientEvents,
-  SocketData,
-} from "./events";
+import { type AppServer, type AppSocket, reply, roomChannel } from "./shared";
 import {
   addParticipant,
   getParticipant,
@@ -15,16 +8,6 @@ import {
   membersOf,
   removeParticipant,
 } from "./store";
-
-export type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
-type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
-
-// Canal socket.io d'une salle (préfixé pour ne pas entrer en collision avec les id de socket).
-export const roomChannel = (room: string): string => `room:${room}`;
-
-export function reply<T>(ack: unknown, res: Ack<T>): void {
-  if (typeof ack === "function") ack(res);
-}
 
 // F1 : refus de la connexion si le pseudo est absent, vide, trop long ou déjà pris.
 export function validatePseudo(raw: unknown): { ok: true; pseudo: string } | { ok: false; error: string } {
@@ -51,6 +34,10 @@ export function registerParticipantHandlers(io: AppServer): void {
 
   io.on("connection", (socket: AppSocket) => {
     const { pseudo } = socket.data;
+    if (pseudo === undefined) {
+      socket.disconnect(true);
+      return;
+    }
     console.log(`[participant] ${pseudo} connecté`);
     socket.emit("session", { pseudo, rooms: [...ROOMS] });
 

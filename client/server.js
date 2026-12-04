@@ -20,7 +20,8 @@ app.get("/vendor/socket.io.min.js", (_req, res) => {
   res.sendFile(path.join(socketIoClientDist, "socket.io.min.js"));
 });
 
-app.use(express.static(path.join(__dirname, "public")));
+// Pages : / (participant) et /moderator (animateur).
+app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
 app.listen(PORT, () => {
   console.log(`Client sur http://localhost:${PORT} (serveur socket.io : ${SERVER_URL})`);

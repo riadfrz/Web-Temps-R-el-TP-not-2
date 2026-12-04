@@ -42,10 +42,19 @@
         <h3>Présents (<span id="member-count">0</span>)</h3>
         <ul id="members" class="members"></ul>
       </div>
+
+      <div id="poll-panel" class="card" hidden>
+        <div class="row between">
+          <h2 id="poll-question"></h2>
+          <span id="poll-badge" class="badge"></span>
+        </div>
+        <div id="poll-results"></div>
+      </div>
     </section>
   </main>
   <script src="/config.js"></script>
   <script src="/vendor/socket.io.min.js"></script>
+  <script src="/poll-view.js"></script>
   <script src="/participant.js"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ import express from "express";
 import { Server } from "socket.io";
 import { CLIENT_ORIGIN, PORT } from "./config";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "./events";
+import { registerModeratorHandlers } from "./moderator";
 import { registerParticipantHandlers } from "./participants";
 
 const app = express();
@@ -20,6 +21,7 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, InterServerEve
 });
 
 registerParticipantHandlers(io);
+registerModeratorHandlers(io);
 
 httpServer.listen(PORT, () => {
   console.log(`Serveur socket.io sur le port ${PORT} (origine client : ${CLIENT_ORIGIN})`);

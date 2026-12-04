@@ -1,4 +1,5 @@
 // Contrat des événements socket.io (documenté dans le README).
+import type { Poll } from "./types";
 
 // Réponse directe (acknowledgement) à une demande du client.
 export type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -13,18 +14,49 @@ export type Session = {
   rooms: string[];
 };
 
+// Sondage accompagné de ses résultats (nombre de votes par choix).
+export type PollState = {
+  poll: Poll;
+  results: Record<string, number>;
+  totalVotes: number;
+};
+
+export type PollInput = {
+  room: string;
+  question: string;
+  choices: string[];
+};
+
+export type ModeratorWelcome = {
+  rooms: string[];
+  polls: PollState[];
+};
+
+// Événements émis par les clients (namespace "/" pour les participants, "/moderator" pour l'animateur).
 export interface ClientToServerEvents {
+  // Participant
   "room:join": (room: string, ack: (res: Ack<Presence>) => void) => void;
   "room:leave": (ack: (res: Ack<null>) => void) => void;
+  // Animateur
+  "poll:open": (input: PollInput, ack: (res: Ack<PollState>) => void) => void;
+  "poll:close": (room: string, ack: (res: Ack<PollState>) => void) => void;
 }
 
+// Événements émis par le serveur.
 export interface ServerToClientEvents {
+  // Participant
   session: (session: Session) => void;
   "room:presence": (presence: Presence) => void;
+  // Participant (salle concernée) et animateur
+  "poll:closed": (state: PollState) => void;
+  // Animateur
+  "moderator:welcome": (welcome: ModeratorWelcome) => void;
+  "poll:opened": (state: PollState) => void;
 }
 
 export type InterServerEvents = Record<string, never>;
 
 export type SocketData = {
-  pseudo: string;
+  // Défini uniquement pour les sockets participants.
+  pseudo?: string;
 };
