@@ -39,6 +39,24 @@ export function membersOf(room: string): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
+// --- Sessions (B1) ---
+// Clé secrète remise au participant pour reprendre son pseudo et sa salle après une coupure.
+export type Session = {
+  key: string;
+  socketId: string | null; // socket actif portant ce pseudo
+  lastRoom: string | null; // salle à restaurer à la reconnexion
+};
+
+const sessions = new Map<string, Session>();
+
+export function getSession(pseudo: string): Session | undefined {
+  return sessions.get(pseudo);
+}
+
+export function setSession(pseudo: string, session: Session): void {
+  sessions.set(pseudo, session);
+}
+
 // --- Sondages ---
 
 export function openPollIn(room: string): Poll | undefined {

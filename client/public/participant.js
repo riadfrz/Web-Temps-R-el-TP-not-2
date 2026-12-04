@@ -16,6 +16,7 @@ const ui = {
   leave: $("leave"),
   members: $("members"),
   memberCount: $("member-count"),
+  notice: $("notice"),
   pollPanel: $("poll-panel"),
   pollQuestion: $("poll-question"),
   pollBadge: $("poll-badge"),
@@ -27,6 +28,19 @@ const ui = {
 
 // poll : dernier sondage de la salle ; myChoice : choix voté par ce participant (ou null).
 const state = { socket: null, pseudo: null, rooms: [], room: null, poll: null, myChoice: null };
+
+// B1 : pseudo + clé de session conservés dans l'onglet pour reprendre après une coupure.
+const SESSION_STORAGE_KEY = "participantSession";
+const loadSavedSession = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+};
+const saveSession = (pseudo, sessionKey) =>
+  sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ pseudo, sessionKey }));
+const clearSavedSession = () => sessionStorage.removeItem(SESSION_STORAGE_KEY);
 
 function showError(el, message) {
   el.textContent = message;
@@ -142,14 +156,23 @@ function showLogin(errorMessage) {
   setRoom(null);
 }
 
-function connect(pseudo) {
+function showNotice(message) {
+  ui.notice.textContent = message;
+  ui.notice.hidden = !message;
+}
+
+function connect(pseudo, sessionKey) {
   showError(ui.loginError, "");
+  showNotice("");
   setStatus("connexion…", "pending");
+  const credentials = { pseudo, sessionKey: sessionKey || null };
   const socket = io(window.APP_CONFIG.serverUrl, {
     transports: ["websocket"],
-    auth: { pseudo },
+    // Fonction rappelée à chaque (re)connexion : envoie toujours la clé de session la plus récente.
+    auth: (cb) => cb({ ...credentials }),
   });
   state.socket = socket;
+  state.credentials = credentials;
 
   socket.on("connect", () => setStatus("connecté", "ok"));
 
@@ -158,6 +181,7 @@ function connect(pseudo) {
     if (!socket.active) {
       // Refus explicite du serveur (middleware) : pas de reconnexion automatique.
       setStatus("refusé", "error");
+      clearSavedSession();
       showLogin(`Connexion refusée : ${err.message}`);
       socket.disconnect();
     } else {
@@ -166,16 +190,35 @@ function connect(pseudo) {
   });
 
   socket.on("disconnect", (reason) => {
-    setStatus(reason === "io client disconnect" ? "déconnecté" : "connexion perdue…", "error");
+    if (reason === "io client disconnect") return setStatus("déconnecté", "idle");
+    if (reason === "io server disconnect") {
+      // Le serveur a fermé ce socket : la session a été reprise par une autre connexion.
+      setStatus("déconnecté", "error");
+      clearSavedSession();
+      showLogin("Votre session a été reprise dans une autre fenêtre.");
+      return;
+    }
+    // Coupure réseau : socket.io se reconnecte seul, avec la clé de session (B1).
+    setStatus("connexion perdue, reconnexion…", "pending");
+    showNotice("Connexion perdue… reconnexion automatique en cours.");
   });
 
   socket.on("session", (session) => {
+    credentials.pseudo = session.pseudo;
+    credentials.sessionKey = session.sessionKey;
+    saveSession(session.pseudo, session.sessionKey);
     state.pseudo = session.pseudo;
     state.rooms = session.rooms;
     ui.me.textContent = session.pseudo;
     ui.login.hidden = true;
     ui.lobby.hidden = false;
-    setRoom(null);
+    // B1 : salle restaurée par le serveur (le sondage arrive ensuite via poll:current).
+    setRoom(session.room);
+    if (session.resumed) {
+      showNotice(session.room ? `Reconnecté : vous êtes de retour dans « ${session.room} ».` : "Reconnecté.");
+    } else {
+      showNotice("");
+    }
   });
 
   socket.on("room:presence", (presence) => {
@@ -206,7 +249,10 @@ function connect(pseudo) {
 ui.loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (state.socket) state.socket.disconnect();
-  connect(ui.pseudo.value);
+  // Même onglet, même pseudo : on réutilise la clé pour retrouver sa session.
+  const saved = loadSavedSession();
+  const pseudo = ui.pseudo.value;
+  connect(pseudo, saved && saved.pseudo === pseudo.trim() ? saved.sessionKey : null);
 });
 
 ui.leave.addEventListener("click", () => {
@@ -218,6 +264,15 @@ ui.leave.addEventListener("click", () => {
 ui.logout.addEventListener("click", () => {
   state.socket.disconnect();
   state.socket = null;
+  clearSavedSession();
   showLogin("");
+  showNotice("");
   setStatus("déconnecté", "idle");
 });
+
+// B1 : reprise automatique (rechargement de la page dans le même onglet).
+const savedSession = loadSavedSession();
+if (savedSession && savedSession.pseudo && savedSession.sessionKey) {
+  ui.pseudo.value = savedSession.pseudo;
+  connect(savedSession.pseudo, savedSession.sessionKey);
+}

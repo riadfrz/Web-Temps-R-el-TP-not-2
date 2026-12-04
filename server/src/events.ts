@@ -9,9 +9,12 @@ export type Presence = {
   members: string[];
 };
 
-export type Session = {
+export type SessionInfo = {
   pseudo: string;
   rooms: string[];
+  sessionKey: string; // B1 : à renvoyer dans auth.sessionKey pour reprendre la session
+  room: string | null; // salle restaurée après une reconnexion, sinon null
+  resumed: boolean;
 };
 
 // Sondage accompagné de ses résultats (nombre de votes par choix).
@@ -56,7 +59,7 @@ export interface ClientToServerEvents {
 // Événements émis par le serveur.
 export interface ServerToClientEvents {
   // Participant
-  session: (session: Session) => void;
+  session: (session: SessionInfo) => void;
   "room:presence": (presence: Presence) => void;
   "poll:current": (state: ParticipantPollState | null) => void;
   // Participant (salle concernée) et animateur
@@ -72,4 +75,6 @@ export type InterServerEvents = Record<string, never>;
 export type SocketData = {
   // Défini uniquement pour les sockets participants.
   pseudo?: string;
+  resumed?: boolean;
+  replacedSocketId?: string | null;
 };

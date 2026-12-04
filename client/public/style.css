@@ -46,3 +46,4 @@ button.vote { padding: .8rem 1rem; font-weight: 600; }
 .result.mine .result-label span:first-child { font-weight: 700; }
 .result.mine .result-label span:first-child::after { content: " ✓"; color: #13653a; }
 .result.mine .bar-fill { background: #13653a; }
+.notice { background: #e7efff; color: #1f3d99; padding: .6rem .8rem; border-radius: 8px; margin: 0 0 1rem; }
