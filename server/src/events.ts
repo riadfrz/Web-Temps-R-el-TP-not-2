@@ -22,6 +22,8 @@ export type PollState = {
   poll: Poll;
   results: Record<string, number>;
   totalVotes: number;
+  // B2 : temps restant avant clôture automatique (ms), ou null si le sondage n'a pas de durée.
+  remainingMs: number | null;
 };
 
 // Sondage envoyé personnellement à un participant : inclut son propre vote éventuel.
@@ -38,6 +40,7 @@ export type PollInput = {
   room: string;
   question: string;
   choices: string[];
+  durationSeconds?: number | null; // B2 : facultatif
 };
 
 // B3 : vue d'ensemble d'une salle pour l'animateur.

@@ -24,10 +24,20 @@ const ui = {
   voteChoices: $("vote-choices"),
   myVote: $("my-vote"),
   voteFeedback: $("vote-feedback"),
+  pollTimer: $("poll-timer"),
+  pollTimerValue: $("poll-timer-value"),
 };
 
-// poll : dernier sondage de la salle ; myChoice : choix voté par ce participant (ou null).
-const state = { socket: null, pseudo: null, rooms: [], room: null, poll: null, myChoice: null };
+// poll : dernier sondage de la salle ; myChoice : choix voté par ce participant (ou null) ;
+// deadline : échéance locale du sondage minuté (B2), ou null.
+const state = { socket: null, pseudo: null, rooms: [], room: null, poll: null, myChoice: null, deadline: null };
+
+// B2 : affichage du temps restant, rafraîchi chaque seconde.
+function renderTimer() {
+  ui.pollTimer.hidden = state.deadline === null;
+  if (state.deadline !== null) ui.pollTimerValue.textContent = window.formatRemaining(state.deadline);
+}
+setInterval(renderTimer, 250);
 
 // B1 : pseudo + clé de session conservés dans l'onglet pour reprendre après une coupure.
 const SESSION_STORAGE_KEY = "participantSession";
@@ -120,6 +130,8 @@ function setPoll(pollState, myChoice) {
   if (myChoice !== undefined) state.myChoice = myChoice;
   else if (isNewPoll) state.myChoice = null;
   state.poll = pollState;
+  state.deadline = window.localDeadline(pollState);
+  renderTimer();
   renderPoll();
 }
 

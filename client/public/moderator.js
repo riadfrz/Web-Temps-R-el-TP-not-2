@@ -11,6 +11,7 @@ const ui = {
   openForm: $("open-form"),
   openRoom: $("open-room"),
   openQuestion: $("open-question"),
+  openDuration: $("open-duration"),
   openFeedback: $("open-feedback"),
   closeFeedback: $("close-feedback"),
   roomPolls: $("room-polls"),
@@ -18,7 +19,16 @@ const ui = {
 
 // Dernier sondage connu par salle.
 // stats : présents et votants par salle (B3).
-const state = { socket: null, rooms: [], polls: new Map(), stats: new Map() };
+// deadlines : échéance locale des sondages minutés, par salle (B2).
+const state = { socket: null, rooms: [], polls: new Map(), stats: new Map(), deadlines: new Map() };
+
+// B2 : mise à jour des comptes à rebours sans tout redessiner.
+setInterval(() => {
+  document.querySelectorAll("[data-timer-room]").forEach((el) => {
+    const deadline = state.deadlines.get(el.dataset.timerRoom);
+    if (deadline) el.textContent = `Temps restant : ${window.formatRemaining(deadline)}`;
+  });
+}, 250);
 
 const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
@@ -88,7 +98,16 @@ function renderRoomPolls() {
         question.append(strong);
         const results = document.createElement("div");
         window.renderPollResults(results, pollState);
-        body.append(question, results);
+        body.append(question);
+        const deadline = state.deadlines.get(room);
+        if (pollState.poll.open && deadline) {
+          const timer = document.createElement("p");
+          timer.className = "timer";
+          timer.dataset.timerRoom = room;
+          timer.textContent = `Temps restant : ${window.formatRemaining(deadline)}`;
+          body.append(timer);
+        }
+        body.append(results);
         if (pollState.poll.open) {
           const close = document.createElement("button");
           close.type = "button";
@@ -106,6 +125,9 @@ function renderRoomPolls() {
 
 function upsertPoll(pollState) {
   state.polls.set(pollState.poll.room, pollState);
+  const deadline = window.localDeadline(pollState);
+  if (deadline === null) state.deadlines.delete(pollState.poll.room);
+  else state.deadlines.set(pollState.poll.room, deadline);
   renderRoomPolls();
 }
 
@@ -154,6 +176,11 @@ function connect(token) {
     sessionStorage.setItem("moderatorToken", token);
     state.rooms = welcome.rooms;
     state.polls = new Map(welcome.polls.map((p) => [p.poll.room, p]));
+    state.deadlines = new Map();
+    welcome.polls.forEach((p) => {
+      const deadline = window.localDeadline(p);
+      if (deadline !== null) state.deadlines.set(p.poll.room, deadline);
+    });
     state.stats = new Map(welcome.stats.map((s) => [s.room, s]));
     ui.openRoom.replaceChildren(
       ...welcome.rooms.map((room) => {
@@ -191,12 +218,19 @@ ui.openForm.addEventListener("submit", (event) => {
   const choices = [...document.querySelectorAll(".choice")]
     .map((input) => input.value.trim())
     .filter((value) => value.length > 0);
-  const input = { room: ui.openRoom.value, question: ui.openQuestion.value, choices };
+  const durationText = ui.openDuration.value.trim();
+  const input = {
+    room: ui.openRoom.value,
+    question: ui.openQuestion.value,
+    choices,
+    durationSeconds: durationText === "" ? null : Number(durationText),
+  };
   state.socket.emit("poll:open", input, (res) => {
     if (!res.ok) return feedback(ui.openFeedback, `Refusé : ${res.error}`, false);
     feedback(ui.openFeedback, `Sondage ouvert dans « ${res.data.poll.room} ».`, true);
     upsertPoll(res.data);
     ui.openQuestion.value = "";
+    ui.openDuration.value = "";
     document.querySelectorAll(".choice").forEach((c) => { c.value = ""; });
   });
 });

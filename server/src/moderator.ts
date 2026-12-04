@@ -4,7 +4,7 @@ import type { PollState } from "./events";
 import { validatePollInput } from "./polls";
 import { type AppServer, moderators, reply, roomChannel } from "./shared";
 import { emitRoomStats, roomStats } from "./stats";
-import { createPoll, isKnownRoom, latestPollIn, openPollIn, stateOf } from "./store";
+import { closePollRecord, createPoll, isKnownRoom, latestPollIn, openPollIn, stateOf } from "./store";
 import type { Poll } from "./types";
 
 const digest = (value: string): Buffer => createHash("sha256").update(value).digest();
@@ -13,6 +13,23 @@ const digest = (value: string): Buffer => createHash("sha256").update(value).dig
 function isValidToken(token: unknown): boolean {
   if (MODERATOR_TOKEN.length === 0 || typeof token !== "string") return false;
   return timingSafeEqual(digest(token), digest(MODERATOR_TOKEN));
+}
+
+// B2 : minuteurs de clôture automatique, par id de sondage.
+const closeTimers = new Map<number, NodeJS.Timeout>();
+
+// F6 : clôture (manuelle ou automatique) ; plus aucun vote accepté, la salle reçoit les résultats finaux.
+function closePoll(io: AppServer, poll: Poll, reason: "manuelle" | "automatique"): PollState {
+  const timer = closeTimers.get(poll.id);
+  if (timer) clearTimeout(timer);
+  closeTimers.delete(poll.id);
+  closePollRecord(poll);
+  const state = stateOf(poll);
+  io.to(roomChannel(poll.room)).emit("poll:closed", state);
+  moderators(io).emit("poll:closed", state);
+  emitRoomStats(io);
+  console.log(`[sondage] #${poll.id} clos dans ${poll.room} (clôture ${reason})`);
+  return state;
 }
 
 export function registerModeratorHandlers(io: AppServer): void {
@@ -40,33 +57,37 @@ export function registerModeratorHandlers(io: AppServer): void {
     socket.on("poll:open", (raw: unknown, ack: unknown) => {
       const validation = validatePollInput(raw);
       if (!validation.ok) return reply(ack, { ok: false, error: validation.error });
-      const { room, question, choices } = validation.input;
+      const { room, question, choices, durationSeconds = null } = validation.input;
       if (openPollIn(room)) {
         return reply(ack, { ok: false, error: `Un sondage est déjà ouvert dans « ${room} ».` });
       }
-      const state: PollState = stateOf(createPoll(room, question, choices));
+      const durationMs = durationSeconds === null ? null : durationSeconds * 1000;
+      const poll = createPoll(room, question, choices, durationMs);
+      if (durationMs !== null) {
+        // B2 : le serveur clôt seul le sondage à la fin de la durée.
+        closeTimers.set(
+          poll.id,
+          setTimeout(() => {
+            if (poll.open) closePoll(io, poll, "automatique");
+          }, durationMs),
+        );
+      }
+      const state: PollState = stateOf(poll);
       reply(ack, { ok: true, data: state });
       // F7 : les membres de la salle reçoivent le sondage dès son ouverture.
       io.to(roomChannel(room)).emit("poll:opened", state);
       nsp.emit("poll:opened", state);
       emitRoomStats(io);
-      console.log(`[sondage] #${state.poll.id} ouvert dans ${room}`);
+      console.log(`[sondage] #${poll.id} ouvert dans ${room}${durationSeconds ? ` pour ${durationSeconds} s` : ""}`);
     });
 
-    // F6 : clôture ; plus aucun vote accepté, la salle reçoit les résultats finaux.
     socket.on("poll:close", (room: unknown, ack: unknown) => {
       if (typeof room !== "string" || !isKnownRoom(room)) {
         return reply(ack, { ok: false, error: "Salle inconnue." });
       }
       const poll = openPollIn(room);
       if (!poll) return reply(ack, { ok: false, error: `Aucun sondage ouvert dans « ${room} ».` });
-      poll.open = false;
-      const state = stateOf(poll);
-      reply(ack, { ok: true, data: state });
-      io.to(roomChannel(room)).emit("poll:closed", state);
-      nsp.emit("poll:closed", state);
-      emitRoomStats(io);
-      console.log(`[sondage] #${poll.id} clos dans ${room}`);
+      reply(ack, { ok: true, data: closePoll(io, poll, "manuelle") });
     });
 
     socket.on("disconnect", () => console.log(`[animateur] déconnecté ${socket.id}`));

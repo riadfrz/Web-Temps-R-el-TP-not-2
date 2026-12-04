@@ -30,3 +30,18 @@ window.renderPollResults = function renderPollResults(container, state, highligh
   total.textContent = `${totalVotes} vote${totalVotes > 1 ? "s" : ""} au total`;
   container.replaceChildren(list, total);
 };
+
+// B2 : compte à rebours. Le serveur envoie le temps restant (remainingMs) ;
+// on le convertit en échéance locale pour ne pas dépendre de l'horloge du navigateur.
+window.localDeadline = function localDeadline(pollState) {
+  return pollState && pollState.poll.open && pollState.remainingMs !== null
+    ? Date.now() + pollState.remainingMs
+    : null;
+};
+
+window.formatRemaining = function formatRemaining(deadline) {
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return seconds === 0 ? "clôture en cours…" : `${m}:${s}`;
+};

@@ -1,4 +1,11 @@
-import { CHOICE_MAX_LENGTH, MAX_CHOICES, MIN_CHOICES, QUESTION_MAX_LENGTH } from "./config";
+import {
+  CHOICE_MAX_LENGTH,
+  MAX_CHOICES,
+  MAX_DURATION_SECONDS,
+  MIN_CHOICES,
+  MIN_DURATION_SECONDS,
+  QUESTION_MAX_LENGTH,
+} from "./config";
 import type { PollInput } from "./events";
 import { isKnownRoom } from "./store";
 
@@ -10,7 +17,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 // F5 : un sondage valide a une salle connue, une question et 2 à 4 choix distincts non vides.
 export function validatePollInput(raw: unknown): Validation {
   if (!isRecord(raw)) return { ok: false, error: "Données du sondage invalides." };
-  const { room, question, choices } = raw;
+  const { room, question, choices, durationSeconds } = raw;
 
   if (typeof room !== "string" || !isKnownRoom(room)) return { ok: false, error: "Salle inconnue." };
 
@@ -36,5 +43,22 @@ export function validatePollInput(raw: unknown): Validation {
     return { ok: false, error: "Les choix doivent être tous différents." };
   }
 
-  return { ok: true, input: { room, question: question.trim(), choices: cleaned } };
+  // B2 : durée facultative, en secondes entières.
+  let duration: number | null = null;
+  if (durationSeconds !== undefined && durationSeconds !== null) {
+    if (
+      typeof durationSeconds !== "number" ||
+      !Number.isInteger(durationSeconds) ||
+      durationSeconds < MIN_DURATION_SECONDS ||
+      durationSeconds > MAX_DURATION_SECONDS
+    ) {
+      return {
+        ok: false,
+        error: `La durée doit être un nombre entier de secondes entre ${MIN_DURATION_SECONDS} et ${MAX_DURATION_SECONDS}.`,
+      };
+    }
+    duration = durationSeconds;
+  }
+
+  return { ok: true, input: { room, question: question.trim(), choices: cleaned, durationSeconds: duration } };
 }

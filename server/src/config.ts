@@ -12,3 +12,6 @@ export const QUESTION_MAX_LENGTH = 200;
 export const CHOICE_MAX_LENGTH = 80;
 export const MIN_CHOICES = 2;
 export const MAX_CHOICES = 4;
+// B2 : durée facultative d'un sondage, en secondes.
+export const MIN_DURATION_SECONDS = 5;
+export const MAX_DURATION_SECONDS = 3600;

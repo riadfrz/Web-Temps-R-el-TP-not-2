@@ -49,3 +49,4 @@ button.vote { padding: .8rem 1rem; font-weight: 600; }
 .notice { background: #e7efff; color: #1f3d99; padding: .6rem .8rem; border-radius: 8px; margin: 0 0 1rem; }
 .room-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
 .stat { background: #eef1fb; padding: .15rem .6rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.timer { font-variant-numeric: tabular-nums; background: #fff2cc; color: #7a5b00; padding: .4rem .7rem; border-radius: 8px; display: inline-block; margin: 0 0 .75rem; }

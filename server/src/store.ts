@@ -7,6 +7,7 @@ const participants = new Map<string, Participant>(); // participants connectés,
 const polls: Poll[] = [];
 const votes: Vote[] = [];
 let nextPollId = 1;
+const deadlines = new Map<number, number>(); // B2 : échéance (timestamp ms) des sondages minutés
 
 // --- Participants ---
 
@@ -68,10 +69,16 @@ export function latestPollIn(room: string): Poll | undefined {
   return [...polls].reverse().find((p) => p.room === room);
 }
 
-export function createPoll(room: string, question: string, choices: string[]): Poll {
+export function createPoll(room: string, question: string, choices: string[], durationMs: number | null): Poll {
   const poll: Poll = { id: nextPollId++, room, question, choices, open: true };
   polls.push(poll);
+  if (durationMs !== null) deadlines.set(poll.id, Date.now() + durationMs);
   return poll;
+}
+
+export function closePollRecord(poll: Poll): void {
+  poll.open = false;
+  deadlines.delete(poll.id);
 }
 
 export function getPoll(id: number): Poll | undefined {
@@ -92,5 +99,11 @@ export function stateOf(poll: Poll): PollState {
   for (const choice of poll.choices) results[choice] = 0;
   const pollVotes = votes.filter((v) => v.pollId === poll.id);
   for (const vote of pollVotes) results[vote.choice] += 1;
-  return { poll: { ...poll, choices: [...poll.choices] }, results, totalVotes: pollVotes.length };
+  const deadline = poll.open ? deadlines.get(poll.id) : undefined;
+  return {
+    poll: { ...poll, choices: [...poll.choices] },
+    results,
+    totalVotes: pollVotes.length,
+    remainingMs: deadline === undefined ? null : Math.max(0, deadline - Date.now()),
+  };
 }
