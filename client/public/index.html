@@ -8,8 +8,41 @@
 </head>
 <body>
   <main>
-    <h1>Sondages en direct</h1>
-    <p>Statut : <span id="status">déconnecté</span></p>
+    <header class="topbar">
+      <h1>Sondages en direct</h1>
+      <span id="status" class="status">déconnecté</span>
+    </header>
+
+    <section id="login" class="card">
+      <h2>Connexion</h2>
+      <form id="login-form">
+        <label for="pseudo">Votre pseudo</label>
+        <div class="row">
+          <input id="pseudo" name="pseudo" autocomplete="nickname" maxlength="40" placeholder="ex. Ada">
+          <button type="submit">Entrer</button>
+        </div>
+      </form>
+      <p id="login-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="lobby" hidden>
+      <div class="card">
+        <p>Connecté en tant que <strong id="me"></strong>
+          <button id="logout" type="button" class="link">Se déconnecter</button></p>
+        <h2>Salles</h2>
+        <div id="rooms" class="rooms"></div>
+        <p id="room-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div id="room-panel" class="card" hidden>
+        <div class="row between">
+          <h2 id="room-title"></h2>
+          <button id="leave" type="button" class="secondary">Quitter la salle</button>
+        </div>
+        <h3>Présents (<span id="member-count">0</span>)</h3>
+        <ul id="members" class="members"></ul>
+      </div>
+    </section>
   </main>
   <script src="/config.js"></script>
   <script src="/vendor/socket.io.min.js"></script>
