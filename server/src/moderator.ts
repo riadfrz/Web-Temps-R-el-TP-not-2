@@ -3,6 +3,7 @@ import { MODERATOR_TOKEN, ROOMS } from "./config";
 import type { PollState } from "./events";
 import { validatePollInput } from "./polls";
 import { type AppServer, moderators, reply, roomChannel } from "./shared";
+import { emitRoomStats, roomStats } from "./stats";
 import { createPoll, isKnownRoom, latestPollIn, openPollIn, stateOf } from "./store";
 import type { Poll } from "./types";
 
@@ -33,7 +34,7 @@ export function registerModeratorHandlers(io: AppServer): void {
     const polls = ROOMS.map(latestPollIn)
       .filter((p): p is Poll => p !== undefined)
       .map(stateOf);
-    socket.emit("moderator:welcome", { rooms: [...ROOMS], polls });
+    socket.emit("moderator:welcome", { rooms: [...ROOMS], polls, stats: roomStats() });
 
     // F5 : ouverture d'un sondage, confirmée ou refusée avec la raison.
     socket.on("poll:open", (raw: unknown, ack: unknown) => {
@@ -48,6 +49,7 @@ export function registerModeratorHandlers(io: AppServer): void {
       // F7 : les membres de la salle reçoivent le sondage dès son ouverture.
       io.to(roomChannel(room)).emit("poll:opened", state);
       nsp.emit("poll:opened", state);
+      emitRoomStats(io);
       console.log(`[sondage] #${state.poll.id} ouvert dans ${room}`);
     });
 
@@ -63,6 +65,7 @@ export function registerModeratorHandlers(io: AppServer): void {
       reply(ack, { ok: true, data: state });
       io.to(roomChannel(room)).emit("poll:closed", state);
       nsp.emit("poll:closed", state);
+      emitRoomStats(io);
       console.log(`[sondage] #${poll.id} clos dans ${room}`);
     });
 

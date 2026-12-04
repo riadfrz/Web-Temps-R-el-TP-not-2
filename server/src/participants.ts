@@ -11,6 +11,7 @@ import {
   removeParticipant,
   setSession,
 } from "./store";
+import { emitRoomStats } from "./stats";
 import { handleVote, participantStateFor } from "./votes";
 
 type Admission =
@@ -69,6 +70,7 @@ export function registerParticipantHandlers(io: AppServer): void {
 
     const broadcastPresence = (room: string): void => {
       io.to(roomChannel(room)).emit("room:presence", { room, members: membersOf(room) });
+      emitRoomStats(io);
     };
 
     // Retire le participant de sa salle actuelle (s'il en a une) et prévient les présents.

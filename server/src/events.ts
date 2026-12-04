@@ -40,9 +40,19 @@ export type PollInput = {
   choices: string[];
 };
 
+// B3 : vue d'ensemble d'une salle pour l'animateur.
+export type RoomStats = {
+  room: string;
+  present: number; // participants actuellement dans la salle
+  pollId: number | null; // sondage ouvert, ou null
+  votedPresent: number; // présents ayant déjà voté au sondage ouvert
+  totalVotes: number; // votes reçus par le sondage ouvert (y compris des partis depuis)
+};
+
 export type ModeratorWelcome = {
   rooms: string[];
   polls: PollState[];
+  stats: RoomStats[];
 };
 
 // Événements émis par les clients (namespace "/" pour les participants, "/moderator" pour l'animateur).
@@ -68,6 +78,7 @@ export interface ServerToClientEvents {
   "poll:closed": (state: PollState) => void;
   // Animateur
   "moderator:welcome": (welcome: ModeratorWelcome) => void;
+  "rooms:stats": (stats: RoomStats[]) => void;
 }
 
 export type InterServerEvents = Record<string, never>;

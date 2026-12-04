@@ -17,7 +17,34 @@ const ui = {
 };
 
 // Dernier sondage connu par salle.
-const state = { socket: null, rooms: [], polls: new Map() };
+// stats : présents et votants par salle (B3).
+const state = { socket: null, rooms: [], polls: new Map(), stats: new Map() };
+
+const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+function statsLine(room) {
+  const s = state.stats.get(room);
+  const line = document.createElement("p");
+  line.className = "room-stats";
+  if (!s) return line;
+  const present = document.createElement("span");
+  present.className = "stat";
+  present.textContent = plural(s.present, "présent");
+  line.append(present);
+  if (s.pollId !== null) {
+    const voted = document.createElement("span");
+    voted.className = "stat";
+    voted.textContent = `${s.votedPresent}/${s.present} ${s.votedPresent > 1 ? "ont" : "a"} voté`;
+    line.append(voted);
+    if (s.totalVotes !== s.votedPresent) {
+      const total = document.createElement("span");
+      total.className = "muted";
+      total.textContent = `(${plural(s.totalVotes, "vote")} au total)`;
+      line.append(total);
+    }
+  }
+  return line;
+}
 
 function feedback(el, message, ok) {
   el.textContent = message;
@@ -43,6 +70,7 @@ function renderRoomPolls() {
 
       const pollState = state.polls.get(room);
       const body = document.createElement("div");
+      body.append(statsLine(room));
       if (!pollState) {
         const empty = document.createElement("p");
         empty.className = "muted";
@@ -126,6 +154,7 @@ function connect(token) {
     sessionStorage.setItem("moderatorToken", token);
     state.rooms = welcome.rooms;
     state.polls = new Map(welcome.polls.map((p) => [p.poll.room, p]));
+    state.stats = new Map(welcome.stats.map((s) => [s.room, s]));
     ui.openRoom.replaceChildren(
       ...welcome.rooms.map((room) => {
         const option = document.createElement("option");
@@ -141,6 +170,12 @@ function connect(token) {
 
   socket.on("poll:opened", upsertPoll);
   socket.on("poll:results", upsertPoll);
+
+  // B3 : présents et votants par salle, en direct.
+  socket.on("rooms:stats", (stats) => {
+    state.stats = new Map(stats.map((s) => [s.room, s]));
+    renderRoomPolls();
+  });
   socket.on("poll:closed", upsertPoll);
 }
 

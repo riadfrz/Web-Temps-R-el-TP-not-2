@@ -1,5 +1,6 @@
 import type { ParticipantPollState, PollState } from "./events";
 import { type AppServer, moderators, reply, roomChannel } from "./shared";
+import { emitRoomStats } from "./stats";
 import { addVote, getParticipant, getPoll, latestPollIn, stateOf, voteOf } from "./store";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -43,4 +44,5 @@ export function handleVote(io: AppServer, pseudo: string, raw: unknown, ack: unk
   // …puis F9 : résultats en direct pour la salle concernée et l'animateur, nulle part ailleurs.
   io.to(roomChannel(state.poll.room)).emit("poll:results", state);
   moderators(io).emit("poll:results", state);
+  emitRoomStats(io);
 }
