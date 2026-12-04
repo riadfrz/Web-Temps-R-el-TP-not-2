@@ -57,6 +57,28 @@
       </div>
 
       <div class="card">
+        <h2>Message privé</h2>
+        <form id="message-form">
+          <div class="row">
+            <div class="field grow">
+              <label for="message-room">Salle</label>
+              <select id="message-room"></select>
+            </div>
+            <div class="field grow">
+              <label for="message-to">Participant</label>
+              <select id="message-to"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="message-text">Message</label>
+            <input id="message-text" maxlength="300" placeholder="ex. Pouvez-vous venir au micro ?">
+          </div>
+          <button id="message-send" type="submit">Envoyer à ce participant</button>
+        </form>
+        <p id="message-feedback" role="status" hidden></p>
+      </div>
+
+      <div class="card">
         <h2>Salles</h2>
         <p id="close-feedback" role="status" hidden></p>
         <div id="room-polls" class="room-polls"></div>

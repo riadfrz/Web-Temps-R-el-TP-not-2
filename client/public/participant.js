@@ -26,6 +26,8 @@ const ui = {
   voteFeedback: $("vote-feedback"),
   pollTimer: $("poll-timer"),
   pollTimerValue: $("poll-timer-value"),
+  messagesPanel: $("messages-panel"),
+  messages: $("messages"),
 };
 
 // poll : dernier sondage de la salle ; myChoice : choix voté par ce participant (ou null) ;
@@ -230,6 +232,9 @@ function connect(pseudo, sessionKey) {
       showNotice(session.room ? `Reconnecté : vous êtes de retour dans « ${session.room} ».` : "Reconnecté.");
     } else {
       showNotice("");
+      // Nouvelle session : on n'affiche pas les messages destinés à un pseudo précédent.
+      ui.messages.replaceChildren();
+      ui.messagesPanel.hidden = true;
     }
   });
 
@@ -240,6 +245,18 @@ function connect(pseudo, sessionKey) {
   // F7 : sondage de la salle à l'arrivée (avec résultats actuels et mon vote éventuel).
   socket.on("poll:current", (pollState) => {
     setPoll(pollState, pollState ? pollState.myChoice : null);
+  });
+
+  // B4 : message privé de l'animateur, reçu par ce seul participant.
+  socket.on("message:private", (message) => {
+    const li = document.createElement("li");
+    const time = document.createElement("time");
+    time.textContent = new Date(message.sentAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const text = document.createElement("span");
+    text.textContent = message.text;
+    li.append(time, text);
+    ui.messages.prepend(li);
+    ui.messagesPanel.hidden = false;
   });
 
   // F7 : ouverture d'un sondage dans ma salle.

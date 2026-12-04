@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { MODERATOR_TOKEN, ROOMS } from "./config";
 import type { PollState } from "./events";
+import { sendPrivateMessage } from "./messages";
 import { validatePollInput } from "./polls";
 import { type AppServer, moderators, reply, roomChannel } from "./shared";
 import { emitRoomStats, roomStats } from "./stats";
@@ -88,6 +89,12 @@ export function registerModeratorHandlers(io: AppServer): void {
       const poll = openPollIn(room);
       if (!poll) return reply(ack, { ok: false, error: `Aucun sondage ouvert dans « ${room} ».` });
       reply(ack, { ok: true, data: closePoll(io, poll, "manuelle") });
+    });
+
+    // B4 : message privé à un seul participant présent dans une salle.
+    socket.on("message:send", (raw: unknown, ack: unknown) => {
+      const result = sendPrivateMessage(io, raw);
+      reply(ack, result.ok ? { ok: true, data: null } : { ok: false, error: result.error });
     });
 
     socket.on("disconnect", () => console.log(`[animateur] déconnecté ${socket.id}`));

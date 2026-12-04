@@ -50,3 +50,7 @@ button.vote { padding: .8rem 1rem; font-weight: 600; }
 .room-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
 .stat { background: #eef1fb; padding: .15rem .6rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
 .timer { font-variant-numeric: tabular-nums; background: #fff2cc; color: #7a5b00; padding: .4rem .7rem; border-radius: 8px; display: inline-block; margin: 0 0 .75rem; }
+.grow { flex: 1; min-width: 160px; }
+.messages { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.messages li { display: flex; gap: .6rem; background: #e7efff; padding: .5rem .7rem; border-radius: 8px; }
+.messages time { color: #5b6475; font-variant-numeric: tabular-nums; }

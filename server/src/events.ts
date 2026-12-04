@@ -47,9 +47,22 @@ export type PollInput = {
 export type RoomStats = {
   room: string;
   present: number; // participants actuellement dans la salle
+  members: string[]; // leurs pseudos (B4 : choix du destinataire d'un message)
   pollId: number | null; // sondage ouvert, ou null
   votedPresent: number; // présents ayant déjà voté au sondage ouvert
   totalVotes: number; // votes reçus par le sondage ouvert (y compris des partis depuis)
+};
+
+// B4 : message de l'animateur à un seul participant.
+export type PrivateMessageInput = {
+  room: string;
+  pseudo: string;
+  text: string;
+};
+
+export type PrivateMessage = {
+  text: string;
+  sentAt: number; // timestamp ms
 };
 
 export type ModeratorWelcome = {
@@ -67,6 +80,7 @@ export interface ClientToServerEvents {
   // Animateur
   "poll:open": (input: PollInput, ack: (res: Ack<PollState>) => void) => void;
   "poll:close": (room: string, ack: (res: Ack<PollState>) => void) => void;
+  "message:send": (input: PrivateMessageInput, ack: (res: Ack<null>) => void) => void;
 }
 
 // Événements émis par le serveur.
@@ -75,6 +89,7 @@ export interface ServerToClientEvents {
   session: (session: SessionInfo) => void;
   "room:presence": (presence: Presence) => void;
   "poll:current": (state: ParticipantPollState | null) => void;
+  "message:private": (message: PrivateMessage) => void;
   // Participant (salle concernée) et animateur
   "poll:opened": (state: PollState) => void;
   "poll:results": (state: PollState) => void;

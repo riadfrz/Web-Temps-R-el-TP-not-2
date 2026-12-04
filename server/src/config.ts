@@ -15,3 +15,5 @@ export const MAX_CHOICES = 4;
 // B2 : durée facultative d'un sondage, en secondes.
 export const MIN_DURATION_SECONDS = 5;
 export const MAX_DURATION_SECONDS = 3600;
+// B4 : longueur maximale d'un message privé.
+export const MESSAGE_MAX_LENGTH = 300;

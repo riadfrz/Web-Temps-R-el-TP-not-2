@@ -11,6 +11,7 @@ export function roomStats(): RoomStats[] {
     return {
       room,
       present: members.length,
+      members,
       pollId: poll?.id ?? null,
       votedPresent: poll ? members.filter((pseudo) => voteOf(poll.id, pseudo)).length : 0,
       totalVotes: poll ? stateOf(poll).totalVotes : 0,

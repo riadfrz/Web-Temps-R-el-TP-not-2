@@ -15,7 +15,37 @@ const ui = {
   openFeedback: $("open-feedback"),
   closeFeedback: $("close-feedback"),
   roomPolls: $("room-polls"),
+  messageForm: $("message-form"),
+  messageRoom: $("message-room"),
+  messageTo: $("message-to"),
+  messageText: $("message-text"),
+  messageSend: $("message-send"),
+  messageFeedback: $("message-feedback"),
 };
+
+// B4 : liste des destinataires possibles = présents de la salle choisie.
+function renderRecipients() {
+  const s = state.stats.get(ui.messageRoom.value);
+  const members = s ? s.members : [];
+  const previous = ui.messageTo.value;
+  ui.messageTo.replaceChildren(
+    ...members.map((pseudo) => {
+      const option = document.createElement("option");
+      option.value = pseudo;
+      option.textContent = pseudo;
+      return option;
+    }),
+  );
+  if (members.length === 0) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Aucun présent";
+    ui.messageTo.append(option);
+  } else if (members.includes(previous)) {
+    ui.messageTo.value = previous;
+  }
+  ui.messageSend.disabled = members.length === 0;
+}
 
 // Dernier sondage connu par salle.
 // stats : présents et votants par salle (B3).
@@ -182,14 +212,16 @@ function connect(token) {
       if (deadline !== null) state.deadlines.set(p.poll.room, deadline);
     });
     state.stats = new Map(welcome.stats.map((s) => [s.room, s]));
-    ui.openRoom.replaceChildren(
-      ...welcome.rooms.map((room) => {
+    const roomOptions = () =>
+      welcome.rooms.map((room) => {
         const option = document.createElement("option");
         option.value = room;
         option.textContent = room;
         return option;
-      }),
-    );
+      });
+    ui.openRoom.replaceChildren(...roomOptions());
+    ui.messageRoom.replaceChildren(...roomOptions());
+    renderRecipients();
     ui.auth.hidden = true;
     ui.dashboard.hidden = false;
     renderRoomPolls();
@@ -202,6 +234,7 @@ function connect(token) {
   socket.on("rooms:stats", (stats) => {
     state.stats = new Map(stats.map((s) => [s.room, s]));
     renderRoomPolls();
+    renderRecipients();
   });
   socket.on("poll:closed", upsertPoll);
 }
@@ -232,6 +265,19 @@ ui.openForm.addEventListener("submit", (event) => {
     ui.openQuestion.value = "";
     ui.openDuration.value = "";
     document.querySelectorAll(".choice").forEach((c) => { c.value = ""; });
+  });
+});
+
+ui.messageRoom.addEventListener("change", renderRecipients);
+
+// B4 : envoi d'un message à un seul participant ; le serveur confirme ou refuse.
+ui.messageForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = { room: ui.messageRoom.value, pseudo: ui.messageTo.value, text: ui.messageText.value };
+  state.socket.emit("message:send", input, (res) => {
+    if (!res.ok) return feedback(ui.messageFeedback, `Refusé : ${res.error}`, false);
+    feedback(ui.messageFeedback, `Message envoyé à « ${input.pseudo} ».`, true);
+    ui.messageText.value = "";
   });
 });
 
