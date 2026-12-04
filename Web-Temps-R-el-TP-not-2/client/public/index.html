@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sondages en direct — Participant</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <h1>Sondages en direct</h1>
+      <span id="status" class="status">déconnecté</span>
+    </header>
+
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section id="login" class="card">
+      <h2>Connexion</h2>
+      <form id="login-form">
+        <label for="pseudo">Votre pseudo</label>
+        <div class="row">
+          <input id="pseudo" name="pseudo" autocomplete="nickname" maxlength="40" placeholder="ex. Ada">
+          <button type="submit">Entrer</button>
+        </div>
+      </form>
+      <p id="login-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="lobby" hidden>
+      <div class="card">
+        <p>Connecté en tant que <strong id="me"></strong>
+          <button id="logout" type="button" class="link">Se déconnecter</button></p>
+        <h2>Salles</h2>
+        <div id="rooms" class="rooms"></div>
+        <p id="room-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div id="room-panel" class="card" hidden>
+        <div class="row between">
+          <h2 id="room-title"></h2>
+          <button id="leave" type="button" class="secondary">Quitter la salle</button>
+        </div>
+        <h3>Présents (<span id="member-count">0</span>)</h3>
+        <ul id="members" class="members"></ul>
+      </div>
+
+      <div id="messages-panel" class="card" hidden>
+        <h2>Messages de l'animateur</h2>
+        <ul id="messages" class="messages"></ul>
+      </div>
+
+      <div id="poll-panel" class="card" hidden>
+        <div class="row between">
+          <h2 id="poll-question"></h2>
+          <span id="poll-badge" class="badge"></span>
+        </div>
+        <p id="poll-timer" class="timer" hidden>Temps restant : <strong id="poll-timer-value"></strong></p>
+        <div id="vote-choices" class="vote-choices"></div>
+        <p id="my-vote" class="muted" hidden></p>
+        <p id="vote-feedback" role="status" hidden></p>
+        <h3>Résultats</h3>
+        <div id="poll-results"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/config.js"></script>
+  <script src="/vendor/socket.io.min.js"></script>
+  <script src="/poll-view.js"></script>
+  <script src="/participant.js"></script>
+</body>
+</html>
