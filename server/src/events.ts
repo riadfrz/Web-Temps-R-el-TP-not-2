@@ -21,6 +21,16 @@ export type PollState = {
   totalVotes: number;
 };
 
+// Sondage envoyé personnellement à un participant : inclut son propre vote éventuel.
+export type ParticipantPollState = PollState & {
+  myChoice: string | null;
+};
+
+export type VoteInput = {
+  pollId: number;
+  choice: string;
+};
+
 export type PollInput = {
   room: string;
   question: string;
@@ -37,6 +47,7 @@ export interface ClientToServerEvents {
   // Participant
   "room:join": (room: string, ack: (res: Ack<Presence>) => void) => void;
   "room:leave": (ack: (res: Ack<null>) => void) => void;
+  "vote:cast": (input: VoteInput, ack: (res: Ack<ParticipantPollState>) => void) => void;
   // Animateur
   "poll:open": (input: PollInput, ack: (res: Ack<PollState>) => void) => void;
   "poll:close": (room: string, ack: (res: Ack<PollState>) => void) => void;
@@ -47,11 +58,13 @@ export interface ServerToClientEvents {
   // Participant
   session: (session: Session) => void;
   "room:presence": (presence: Presence) => void;
+  "poll:current": (state: ParticipantPollState | null) => void;
   // Participant (salle concernée) et animateur
+  "poll:opened": (state: PollState) => void;
+  "poll:results": (state: PollState) => void;
   "poll:closed": (state: PollState) => void;
   // Animateur
   "moderator:welcome": (welcome: ModeratorWelcome) => void;
-  "poll:opened": (state: PollState) => void;
 }
 
 export type InterServerEvents = Record<string, never>;

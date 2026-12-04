@@ -1,11 +1,11 @@
 // Affichage partagé d'un sondage et de ses résultats (participant et animateur).
-window.renderPollResults = function renderPollResults(container, state) {
+window.renderPollResults = function renderPollResults(container, state, highlightChoice) {
   const { poll, results, totalVotes } = state;
   const rows = poll.choices.map((choice) => {
     const count = results[choice] || 0;
     const pct = totalVotes === 0 ? 0 : Math.round((count / totalVotes) * 100);
     const row = document.createElement("li");
-    row.className = "result";
+    row.className = choice === highlightChoice ? "result mine" : "result";
     const label = document.createElement("div");
     label.className = "result-label";
     const name = document.createElement("span");

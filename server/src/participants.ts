@@ -8,6 +8,7 @@ import {
   membersOf,
   removeParticipant,
 } from "./store";
+import { handleVote, participantStateFor } from "./votes";
 
 // F1 : refus de la connexion si le pseudo est absent, vide, trop long ou déjà pris.
 export function validatePseudo(raw: unknown): { ok: true; pseudo: string } | { ok: false; error: string } {
@@ -70,12 +71,17 @@ export function registerParticipantHandlers(io: AppServer): void {
       socket.join(roomChannel(room));
       reply(ack, { ok: true, data: { room, members: membersOf(room) } });
       broadcastPresence(room);
+      // F7 : l'arrivant reçoit aussitôt le sondage de la salle avec les résultats actuels.
+      socket.emit("poll:current", participantStateFor(room, pseudo));
     });
 
     socket.on("room:leave", (ack: unknown) => {
       leaveCurrentRoom();
       reply(ack, { ok: true, data: null });
     });
+
+    // F8 : vote, avec réponse directe au participant.
+    socket.on("vote:cast", (raw: unknown, ack: unknown) => handleVote(io, pseudo, raw, ack));
 
     // F3 : la déconnexion met à jour la liste des présents.
     socket.on("disconnect", () => {

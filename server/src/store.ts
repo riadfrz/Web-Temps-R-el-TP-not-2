@@ -56,6 +56,19 @@ export function createPoll(room: string, question: string, choices: string[]): P
   return poll;
 }
 
+export function getPoll(id: number): Poll | undefined {
+  return polls.find((p) => p.id === id);
+}
+
+// F10 : le vote est rattaché au pseudo, il survit donc aux déconnexions.
+export function voteOf(pollId: number, pseudo: string): Vote | undefined {
+  return votes.find((v) => v.pollId === pollId && v.pseudo === pseudo);
+}
+
+export function addVote(vote: Vote): void {
+  votes.push(vote);
+}
+
 export function stateOf(poll: Poll): PollState {
   const results: Record<string, number> = {};
   for (const choice of poll.choices) results[choice] = 0;

@@ -140,6 +140,7 @@ function connect(token) {
   });
 
   socket.on("poll:opened", upsertPoll);
+  socket.on("poll:results", upsertPoll);
   socket.on("poll:closed", upsertPoll);
 }
 

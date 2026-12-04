@@ -45,6 +45,8 @@ export function registerModeratorHandlers(io: AppServer): void {
       }
       const state: PollState = stateOf(createPoll(room, question, choices));
       reply(ack, { ok: true, data: state });
+      // F7 : les membres de la salle reçoivent le sondage dès son ouverture.
+      io.to(roomChannel(room)).emit("poll:opened", state);
       nsp.emit("poll:opened", state);
       console.log(`[sondage] #${state.poll.id} ouvert dans ${room}`);
     });

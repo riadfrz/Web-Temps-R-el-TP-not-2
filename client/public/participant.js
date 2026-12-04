@@ -20,9 +20,13 @@ const ui = {
   pollQuestion: $("poll-question"),
   pollBadge: $("poll-badge"),
   pollResults: $("poll-results"),
+  voteChoices: $("vote-choices"),
+  myVote: $("my-vote"),
+  voteFeedback: $("vote-feedback"),
 };
 
-const state = { socket: null, pseudo: null, rooms: [], room: null };
+// poll : dernier sondage de la salle ; myChoice : choix voté par ce participant (ou null).
+const state = { socket: null, pseudo: null, rooms: [], room: null, poll: null, myChoice: null };
 
 function showError(el, message) {
   el.textContent = message;
@@ -60,17 +64,62 @@ function renderPresence(presence) {
   );
 }
 
-function renderPoll(pollState) {
+function voteFeedback(message, ok) {
+  ui.voteFeedback.textContent = message;
+  ui.voteFeedback.className = ok ? "success" : "error";
+  ui.voteFeedback.hidden = !message;
+}
+
+function renderPoll() {
+  const pollState = state.poll;
   ui.pollPanel.hidden = pollState === null;
   if (pollState === null) return;
-  ui.pollQuestion.textContent = pollState.poll.question;
-  ui.pollBadge.textContent = pollState.poll.open ? "Ouvert" : "Clos · résultats finaux";
-  ui.pollBadge.dataset.open = String(pollState.poll.open);
-  window.renderPollResults(ui.pollResults, pollState);
+  const { poll } = pollState;
+  ui.pollQuestion.textContent = poll.question;
+  ui.pollBadge.textContent = poll.open ? "Ouvert" : "Clos · résultats finaux";
+  ui.pollBadge.dataset.open = String(poll.open);
+
+  // Boutons de vote : seulement si le sondage est ouvert et que le participant n'a pas voté.
+  const canVote = poll.open && state.myChoice === null;
+  ui.voteChoices.hidden = !canVote;
+  ui.voteChoices.replaceChildren(
+    ...(canVote
+      ? poll.choices.map((choice) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "vote";
+          btn.textContent = choice;
+          btn.addEventListener("click", () => vote(poll.id, choice));
+          return btn;
+        })
+      : []),
+  );
+  ui.myVote.hidden = state.myChoice === null;
+  ui.myVote.textContent = state.myChoice === null ? "" : `Votre vote : ${state.myChoice}`;
+  window.renderPollResults(ui.pollResults, pollState, state.myChoice);
+}
+
+// Met à jour le sondage affiché ; myChoice n'est fourni que par les messages personnels.
+function setPoll(pollState, myChoice) {
+  const isNewPoll = !state.poll || !pollState || state.poll.poll.id !== pollState.poll.id;
+  if (isNewPoll) voteFeedback("", true);
+  if (myChoice !== undefined) state.myChoice = myChoice;
+  else if (isNewPoll) state.myChoice = null;
+  state.poll = pollState;
+  renderPoll();
+}
+
+// F8 : le serveur répond directement (vote accepté ou refus motivé).
+function vote(pollId, choice) {
+  state.socket.emit("vote:cast", { pollId, choice }, (res) => {
+    if (!res.ok) return voteFeedback(`Vote refusé : ${res.error}`, false);
+    voteFeedback("Vote accepté, merci !", true);
+    setPoll(res.data, res.data.myChoice);
+  });
 }
 
 function setRoom(room) {
-  if (room !== state.room) renderPoll(null);
+  if (room !== state.room) setPoll(null);
   state.room = room;
   ui.roomPanel.hidden = room === null;
   renderRooms();
@@ -133,9 +182,24 @@ function connect(pseudo) {
     if (presence.room === state.room) renderPresence(presence);
   });
 
+  // F7 : sondage de la salle à l'arrivée (avec résultats actuels et mon vote éventuel).
+  socket.on("poll:current", (pollState) => {
+    setPoll(pollState, pollState ? pollState.myChoice : null);
+  });
+
+  // F7 : ouverture d'un sondage dans ma salle.
+  socket.on("poll:opened", (pollState) => {
+    if (pollState.poll.room === state.room) setPoll(pollState, null);
+  });
+
+  // F9 : résultats en direct.
+  socket.on("poll:results", (pollState) => {
+    if (pollState.poll.room === state.room) setPoll(pollState);
+  });
+
   // F6 : le sondage de la salle est clos → résultats finaux.
   socket.on("poll:closed", (pollState) => {
-    if (pollState.poll.room === state.room) renderPoll(pollState);
+    if (pollState.poll.room === state.room) setPoll(pollState);
   });
 }
 

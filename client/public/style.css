@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6f8; color: #1d2330; line-height: 1.4; }
 main { max-width: 720px; margin: 0 auto; padding: 1rem; }
 h1 { font-size: 1.4rem; margin: 0; }
@@ -40,3 +41,8 @@ button.room.active { border-color: #2f5bea; background: #dfe6fd; font-weight: 60
 .choice-inputs { display: grid; gap: .5rem; margin-bottom: .75rem; }
 .field { margin-bottom: .75rem; }
 .field input, .field select { width: 100%; }
+.vote-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .5rem; margin-bottom: .5rem; }
+button.vote { padding: .8rem 1rem; font-weight: 600; }
+.result.mine .result-label span:first-child { font-weight: 700; }
+.result.mine .result-label span:first-child::after { content: " ✓"; color: #13653a; }
+.result.mine .bar-fill { background: #13653a; }
